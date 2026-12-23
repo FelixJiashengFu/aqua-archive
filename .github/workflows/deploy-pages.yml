@@ -29,8 +29,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Build single-file site
-        run: npm run build
+      - name: Build and verify single-file site
+        run: npm test
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

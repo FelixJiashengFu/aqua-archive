@@ -1,7 +1,6 @@
 /* ==========================================================================
    Optical Water Surface & Effervescence Engine
-   Real 2D wave-equation heightfield + sunlit caustic light filaments +
-   calibrated CO2 micro-bubble buoyancy physics.
+   A wave height field for the reflection, perspective crests and droplet lenses.
    ========================================================================== */
 
 (function (global) {
@@ -17,20 +16,17 @@
     reducedMotion: false,
     time: 0,
 
-    // Interactive 2D ripple grid (coarse resolution for silky 60fps everywhere)
+    // Interactive 2D ripple grid for local water slopes
     gridW: 112,
     gridH: 64,
     bufA: null,
     bufB: null,
     damping: 0.968,
 
-    // Dynamic ambient tint & carbonation theme controlled by Hero Featured Pour
+    // Carbonation responds to the featured water.
     theme: {
-      tintRGB: [46, 162, 184],    // Caustic aqua default
-      accentRGB: [12, 105, 132],
       effervescence: 0.18,        // 0..1 bubble density
       bubbleScale: 1.0,
-      targetTintRGB: [46, 162, 184],
       targetEff: 0.18,
     },
 
@@ -43,38 +39,63 @@
       this.heroCanvas = document.getElementById(canvasId);
       if (!this.heroCanvas) return;
       this.ctx = this.heroCanvas.getContext('2d', { alpha: true });
-      this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.reducedMotion = motion.matches;
+      this.photo = this.heroCanvas.parentElement.querySelector('.glacier');
+      this.photo.addEventListener('load', () => this.measure());
       this.bufA = new Float32Array(this.gridW * this.gridH);
       this.bufB = new Float32Array(this.gridW * this.gridH);
-
       this.resize();
       this.seedBubbles();
       this.bindEvents();
-
-      // Gentle welcoming ripple shortly after load
-      setTimeout(() => {
-        if (!this.reducedMotion) {
-          this.drop(this.width * 0.68, this.height * 0.48, 1.0, true);
-        }
-      }, 420);
-
-      if (this.reducedMotion) {
-        this.renderStaticFrame();
-      } else {
-        this.loop();
-      }
+      this.visible = true;
+      motion.addEventListener('change', e => {
+        this.reducedMotion = e.matches;
+        this.playback();
+      });
+      new IntersectionObserver(([entry]) => {
+        this.visible = entry.isIntersecting;
+        this.playback();
+      }).observe(this.heroCanvas);
+      document.addEventListener('visibilitychange', () => this.playback());
+      new ResizeObserver(() => this.resize()).observe(this.heroCanvas.parentElement);
     },
 
-    setWaterMood(opts) {
-      if (!opts) return;
-      if (opts.tintRGB) this.theme.targetTintRGB = opts.tintRGB.slice();
-      if (typeof opts.effervescence === 'number') this.theme.targetEff = opts.effervescence;
-      if (typeof opts.bubbleScale === 'number') this.theme.bubbleScale = opts.bubbleScale;
-      // Trigger a serene visual wave when switching featured pour
-      if (this.width && this.height && !this.reducedMotion) {
-        this.drop(this.width * 0.72, this.height * 0.5, 1.15, true);
-      }
+    playback() {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+      if (!this.pour || !this.visible || document.hidden) return;
+      if (this.reducedMotion) this.renderStaticFrame();
+      else this.loop();
+    },
+
+    setWaterMood(water) {
+      if (!this.ctx) return;
+      this.theme.targetEff = water.effervescence;
+      if (this.reducedMotion) this.theme.effervescence = water.effervescence;
+      this.theme.bubbleScale = water.bubbleScale;
+      const bottle = document.querySelector('.hero-bottle');
+      const ready = () => {
+        if (!bottle.isConnected) return;
+        this.measure();
+        if (this.pour && !this.reducedMotion) this.drop(this.pour.x, this.pour.y, 1.25);
+      };
+      if (bottle.complete) ready();
+      else bottle.addEventListener('load', ready, { once: true });
+    },
+
+    measure() {
+      const image = document.querySelector('.hero-bottle');
+      if (!image?.naturalWidth || !this.ctx) return;
+      const scene = this.heroCanvas.getBoundingClientRect();
+      const rect = image.parentElement.getBoundingClientRect();
+      const bg = this.photo.getBoundingClientRect();
+      this.pour = {
+        x: rect.left + rect.width / 2 - scene.left, y: rect.bottom - scene.top,
+        w: rect.width, h: rect.height, image,
+      };
+      this.frame = { left: bg.left - scene.left, top: bg.top - scene.top, width: bg.width, height: bg.height };
+      this.playback();
     },
 
     resize() {
@@ -86,45 +107,32 @@
       this.heroCanvas.width = Math.round(this.width * this.dpr);
       this.heroCanvas.height = Math.round(this.height * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.measure();
     },
 
     seedBubbles() {
       this.bubbles = [];
-      const count = 52;
+      const count = 29;
       for (let i = 0; i < count; i++) {
-        this.bubbles.push(this.makeBubble(true));
+        this.bubbles.push(this.makeBubble());
       }
     },
 
-    makeBubble(randomY) {
+    makeBubble() {
       const fine = Math.random();
       return {
-        x: Math.random() * this.width,
-        y: randomY ? Math.random() * this.height : this.height + 10 + Math.random() * 60,
         r: 1.1 + Math.pow(fine, 2.2) * 4.2,
         vy: 14 + Math.random() * 28,
         vxAmp: 4 + Math.random() * 12,
-        phase: Math.random() * Math.PI * 2,
-        freq: 0.7 + Math.random() * 1.4,
-        alpha: 0.16 + Math.random() * 0.34,
       };
     },
 
     bindEvents() {
-      let resizeTimer = null;
-      window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-          this.resize();
-          if (this.reducedMotion) this.renderStaticFrame();
-        }, 120);
-      });
-
       const hero = this.heroCanvas.parentElement;
       if (!hero) return;
 
       hero.addEventListener('pointermove', (e) => {
-        if (this.reducedMotion) return;
+        if (this.reducedMotion || e.target.closest('button, a')) return;
         const rect = hero.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
@@ -134,10 +142,10 @@
         const dist = Math.hypot(dx, dy);
         if (dist > 14 && now - this.lastPointer.t > 24) {
           this.disturbGrid(x, y, Math.min(1.0, dist / 45) * 0.65);
-          if (dist > 34) {
+          if (dist > 27 && this.ripples.length < 36) {
             this.ripples.push({
               x, y, r: 4, maxR: 85 + Math.random() * 45,
-              alpha: 0.26, speed: 52 + Math.random() * 20, width: 1.0,
+              alpha: 0.55, speed: 78 + Math.random() * 20,
             });
           }
           this.lastPointer = { x, y, t: now };
@@ -150,7 +158,7 @@
         const rect = hero.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
-        this.drop(x, y, 1.25, false);
+        if (!this.reducedMotion) this.drop(x, y, 1.25);
         if (global.AquaAudio && global.AquaAudio.enabled) {
           global.AquaAudio.playDroplet(x / Math.max(1, this.width));
         }
@@ -173,7 +181,7 @@
       }
     },
 
-    drop(x, y, strength = 1.0, silent = false) {
+    drop(x, y, strength = 1.0) {
       this.disturbGrid(x, y, strength * 1.4);
       // 3 nested concentric capillary wave rings
       for (let k = 0; k < 3; k++) {
@@ -182,13 +190,12 @@
           y,
           r: 4 + k * 9,
           maxR: (190 + k * 55) * strength,
-          alpha: (0.42 - k * 0.11),
-          speed: 78 - k * 8,
-          width: 1.5 - k * 0.35,
+          alpha: (0.98 - k * 0.21),
+          speed: 120 - k * 8,
           delay: k * 0.08,
         });
       }
-      if (!silent && this.ripples.length > 36) {
+      if (this.ripples.length > 36) {
         this.ripples.splice(0, this.ripples.length - 36);
       }
     },
@@ -213,189 +220,159 @@
       this.bufB = a;
     },
 
-    drawCausticField(ctx, t) {
-      const w = this.width;
-      const h = this.height;
-      const [tr, tg, tb] = this.theme.tintRGB;
-
-      // Soft luminous sunlit pool gradient
-      const bgGrad = ctx.createRadialGradient(
-        w * 0.72 + Math.sin(t * 0.25) * 30,
-        h * 0.26 + Math.cos(t * 0.21) * 20,
-        20,
-        w * 0.55,
-        h * 0.5,
-        Math.max(w, h) * 0.9
-      );
-      bgGrad.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, 0.13)`);
-      bgGrad.addColorStop(0.45, `rgba(${tr}, ${tg}, ${tb}, 0.045)`);
-      bgGrad.addColorStop(1, 'rgba(247, 251, 253, 0)');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Organic sunlit caustic ribbons (superposition of refracted harmonic waves)
+    // The moving reflection samples the active bottle, never a baked-in label.
+    // Horizontal strip offsets follow the local slope of the wave simulation.
+    drawReflection(ctx, t) {
+      const { x, y, w, h, image } = this.pour;
+      if (!image.naturalWidth || !w) return;
+      const length = Math.min(this.height - y, h * .43);
+      const column = Math.round(x / this.width * (this.gridW - 1));
       ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-
-      const ribbons = 7;
-      for (let i = 0; i < ribbons; i++) {
-        const ratio = i / ribbons;
-        const baseY = h * (0.12 + ratio * 0.82);
-        ctx.beginPath();
-        const steps = 28;
-        for (let s = 0; s <= steps; s++) {
-          const u = s / steps;
-          const x = u * w;
-          const wave1 = Math.sin(u * 4.8 + t * (0.42 + i * 0.05) + i * 1.3) * (24 + i * 3);
-          const wave2 = Math.cos(u * 8.2 - t * (0.31 + i * 0.04) + i * 0.8) * 14;
-          const wave3 = Math.sin(u * 2.4 + t * 0.19) * 18;
-          const y = baseY + wave1 + wave2 + wave3;
-          if (s === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.26 + (i % 3) * 0.08})`;
-        ctx.lineWidth = 1.6 + (i % 2) * 1.4;
-        ctx.stroke();
-
-        // Companion tinted caustic shimmer offset by 3px (chromatic dispersion)
-        ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.085 + (i % 2) * 0.03})`;
-        ctx.lineWidth = 6 + (i % 3) * 3;
-        ctx.stroke();
+      ctx.translate(x, y - h * .047);
+      ctx.scale(1, -1);
+      const scaleY = image.naturalHeight / h;
+      for (let i = 0; i < length; i += 2) {
+        const v = i / length;
+        const cell = Math.min(this.gridH - 2, Math.floor((y + i) / this.height * this.gridH)) * this.gridW + column;
+        const slope = this.bufA[cell + 1] - this.bufA[cell - 1];
+        const wave = Math.sin(i * .24 - t * 1.65) + .62 * Math.sin(i * .83 + t * 2.1);
+        const shift = (wave * w * .075 + slope * 4) * Math.min(1, v * 4);
+        const sy = image.naturalHeight - (i * 1.22 + 4 + 7 * wave * v) * scaleY;
+        ctx.globalAlpha = .52 * (1 - v) ** 1.9;
+        ctx.drawImage(image, 0, sy, image.naturalWidth, 3 * scaleY, -w / 2 + shift, -i - 2, w, 2.1);
       }
+      ctx.restore();
+    },
 
-      // Luminous caustic lenses (soft swimming pools of refracted sunlight)
-      for (let c = 0; c < 9; c++) {
-        const cx = ((c * 0.137 + 0.07) * w) + Math.sin(t * (0.28 + c * 0.04) + c * 2.1) * 62;
-        const cy = ((c * 0.193 + 0.14) % 0.82) * h + Math.cos(t * (0.22 + c * 0.03) + c * 1.7) * 44;
-        const rx = 68 + Math.sin(t * 0.5 + c) * 24;
-        const ry = 32 + Math.cos(t * 0.45 + c * 1.4) * 12;
-        const angle = Math.sin(t * 0.2 + c) * 0.45;
+    // A droplet acts as a spherical lens. An inverted patch of the panorama
+    // behind it supplies the horizon, with a bright rim and a window glint.
+    drawLens(ctx, x, y, radius, alpha) {
+      const { photo, frame } = this;
+      if (!photo.naturalWidth || !frame.width) return;
+      const size = radius * 5;
+      const sx = (x - frame.left - size / 2) * photo.naturalWidth / frame.width;
+      const sy = (y - frame.top) * photo.naturalHeight / frame.height;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+      ctx.clip();
+      ctx.save();
+      ctx.scale(1, -1);
+      ctx.globalAlpha = alpha * .62;
+      ctx.drawImage(photo, sx, Math.max(0, sy - 130), size, 420, -radius, -radius, 2 * radius, 2 * radius);
+      ctx.restore();
+      const rim = ctx.createRadialGradient(-radius * .23, -radius * .32, 0, 0, 0, radius);
+      rim.addColorStop(0, '#e4faff40');
+      rim.addColorStop(.57, '#d7f5ff20');
+      rim.addColorStop(.82, '#176a9c70');
+      rim.addColorStop(.91, '#6fc2eb88');
+      rim.addColorStop(1, '#fffffffa');
+      ctx.fillStyle = rim;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-radius * .36, -radius * .46, radius * .3, radius * .15, -.59, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * .77, .38, 1.61);
+      ctx.strokeStyle = '#eafcff';
+      ctx.lineWidth = radius * .11;
+      ctx.stroke();
+      ctx.restore();
+    },
 
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        const rad = ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
-        rad.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
-        rad.addColorStop(0.55, `rgba(${tr}, ${tg}, ${tb}, 0.075)`);
-        rad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = rad;
-        ctx.scale(1, ry / rx);
+    drawCausticField(ctx, t) {
+      if (!this.pour) return;
+      const { x, y, h, w } = this.pour;
+      const mobile = this.width <= 740;
+      this.drawReflection(ctx, t);
+
+      // Specular highlights sweep along the perspective ellipses of the pool.
+      const scale = this.frame.height / this.frame.width * .38;
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const phase = (i + t * .52) % 6;
+        const r = w * .45 + (phase + .09 * phase ** 2) * this.frame.width * .026;
+        const intensity = Math.sin(phase / 6 * Math.PI) ** 2;
+        this.crest(ctx, x, y - h * .007, r, Math.min(.24, scale), intensity * .57, t + i);
+      }
+      for (let i = 0; i < 26; i++) {
+        const light = Math.sin(t * .85 + i * 1.78) ** 16;
+        if (light < .04) continue;
+        const left = ((i * .618 + .167) % 1) * this.width;
+        const top = y + Math.cos(i * 4.1) * h * .22 + h * .1;
+        ctx.fillStyle = `rgba(255,255,255,${light * .9})`;
         ctx.beginPath();
-        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.ellipse(left, top, light * 4 + 1, 1.2, -.07, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
-
       ctx.restore();
 
-      // Subtle soft caustic shimmer halos where interactive waves are most active (no discrete grid dots!)
-      const gw = this.gridW;
-      const gh = this.gridH;
-      const cellW = w / gw;
-      const cellH = h / gh;
-      const a = this.bufA;
-      let peakEnergy = 0;
-      let peakX = w * 0.5;
-      let peakY = h * 0.5;
+      const beads = mobile
+        ? [[-.30, -.67, .031], [.23, -.88, .023], [-.26, -.29, .013]]
+        : [[-.35, -.72, .033], [-.3, -.79, .013], [.22, -.89, .021], [.29, -.32, .012], [-.42, -.32, .017]];
+      beads.forEach(([dx, dy, r], i) => {
+        const rise = Math.sin(.6 * t + i * 1.7) * h * .009;
+        this.drawLens(ctx, x + dx * h, y + dy * h + rise, h * r, .88);
+      });
+    },
 
-      for (let y = 3; y < gh - 3; y += 3) {
-        const row = y * gw;
-        for (let x = 3; x < gw - 3; x += 3) {
-          const idx = row + x;
-          const dx = a[idx + 1] - a[idx - 1];
-          const dy = a[idx + gw] - a[idx - gw];
-          const energy = dx * dx + dy * dy;
-          if (energy > peakEnergy) {
-            peakEnergy = energy;
-            peakX = x * cellW;
-            peakY = y * cellH;
-          }
-        }
-      }
-
-      if (peakEnergy > 0.04) {
-        const glowAlpha = Math.min(0.18, Math.sqrt(peakEnergy) * 0.07);
-        const glowR = 90 + Math.min(110, Math.sqrt(peakEnergy) * 36);
-        const shimmer = ctx.createRadialGradient(peakX, peakY, 4, peakX, peakY, glowR);
-        shimmer.addColorStop(0, `rgba(255, 255, 255, ${glowAlpha * 1.4})`);
-        shimmer.addColorStop(0.45, `rgba(${tr}, ${tg}, ${tb}, ${glowAlpha * 0.55})`);
-        shimmer.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = shimmer;
-        ctx.beginPath();
-        ctx.arc(peakX, peakY, glowR, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    crest(ctx, x, y, r, ratio, alpha, phase) {
+      // Fresnel highlight and shadow are strongest along the facing arc.
+      const glint = ctx.createLinearGradient(x - r, y, x + r, y);
+      const peak = .42 + .23 * Math.sin(phase * .74);
+      glint.addColorStop(0, '#e5faff88');
+      glint.addColorStop(peak - .12, '#daffff15');
+      glint.addColorStop(peak, '#fff');
+      glint.addColorStop(peak + .14, '#bfe5ff38');
+      glint.addColorStop(.92, '#fff');
+      glint.addColorStop(1, '#d5fafe55');
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 1.7, r, r * ratio, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#04436155';
+      ctx.lineWidth = 2.7;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * ratio, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = glint;
+      ctx.lineWidth = 1.65;
+      ctx.stroke();
     },
 
     drawRipples(ctx, dt) {
-      const [tr, tg, tb] = this.theme.tintRGB;
-      for (let i = this.ripples.length - 1; i >= 0; i--) {
-        const rp = this.ripples[i];
-        if (rp.delay && rp.delay > 0) {
+      ctx.save();
+      this.ripples = this.ripples.filter(rp => {
+        if (rp.delay > 0) {
           rp.delay -= dt;
-          continue;
+          return true;
         }
         rp.r += rp.speed * dt;
         const progress = rp.r / rp.maxR;
-        if (progress >= 1) {
-          this.ripples.splice(i, 1);
-          continue;
-        }
-        const fade = Math.pow(1 - progress, 1.7) * rp.alpha;
-        // Outer refractive teal ring
-        ctx.beginPath();
-        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${fade * 0.75})`;
-        ctx.lineWidth = rp.width * (1 + progress * 0.6);
-        ctx.stroke();
-
-        // Inner specular white crest offset slightly for sunlit refraction
-        ctx.beginPath();
-        ctx.arc(rp.x - 1.2, rp.y - 1.2, Math.max(1, rp.r - 1.8), -Math.PI * 0.85, Math.PI * 0.15);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${fade * 1.4})`;
-        ctx.lineWidth = rp.width;
-        ctx.stroke();
-      }
+        if (progress >= 1) return false;
+        const depth = (rp.y - this.frame.top) / this.frame.height;
+        const ratio = depth < .5 ? .82 : Math.min(.47, .19 + (depth - .5) * .55);
+        this.crest(ctx, rp.x, rp.y, rp.r, ratio, (1 - progress) ** 1.5 * rp.alpha, this.time);
+        return true;
+      });
+      ctx.restore();
     },
 
     drawBubbles(ctx, dt, t) {
+      const { x, y, w, h } = this.pour;
       const eff = this.theme.effervescence;
-      const activeCount = Math.floor(10 + eff * (this.bubbles.length - 10));
-      const [tr, tg, tb] = this.theme.tintRGB;
-
-      for (let i = 0; i < activeCount; i++) {
-        const b = this.bubbles[i];
-        const speedMult = 0.5 + eff * 1.55;
-        b.y -= b.vy * speedMult * dt;
-        const wobbleX = Math.sin(t * b.freq + b.phase) * b.vxAmp;
-        const px = b.x + wobbleX;
-        const py = b.y;
-
-        if (py < -16) {
-          this.bubbles[i] = this.makeBubble(false);
-          continue;
-        }
-
-        const r = b.r * (0.75 + this.theme.bubbleScale * 0.35);
-        const edgeFade = Math.min(1, py / 90, (this.height - py) / 70);
-        const alpha = b.alpha * Math.max(0, edgeFade) * (0.45 + eff * 0.75);
-
-        // Translucent pearl bubble with specular highlight dot
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.45})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${alpha * 0.7})`;
-        ctx.lineWidth = 0.85;
-        ctx.stroke();
-
-        // Specular glint
-        ctx.beginPath();
-        ctx.arc(px - r * 0.32, py - r * 0.32, Math.max(0.5, r * 0.28), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, alpha * 1.8)})`;
-        ctx.fill();
+      if (eff < .15) return;
+      for (let i = 0; i < Math.floor(this.bubbles.length * eff); i++) {
+        const bubble = this.bubbles[i];
+        const progress = (t * bubble.vy / h + i * .618) % 1;
+        const left = x + (i % 2 ? -1 : 1) * (w * .59 + bubble.vxAmp * 1.5) + Math.sin(t + i) * 6;
+        const top = y - progress * h * .72;
+        this.drawLens(ctx, left, top, bubble.r * this.theme.bubbleScale, Math.sin(progress * Math.PI) * .87);
       }
     },
+
 
     renderStaticFrame() {
       if (!this.ctx) return;
@@ -407,14 +384,14 @@
     loop() {
       let last = performance.now();
       const tick = (now) => {
+        if (now - last < 30) {
+          this.rafId = requestAnimationFrame(tick);
+          return;
+        }
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         this.time += dt;
 
-        // Smoothly interpolate tint & effervescence
-        for (let k = 0; k < 3; k++) {
-          this.theme.tintRGB[k] += (this.theme.targetTintRGB[k] - this.theme.tintRGB[k]) * Math.min(1, dt * 3.5);
-        }
         this.theme.effervescence += (this.theme.targetEff - this.theme.effervescence) * Math.min(1, dt * 3.0);
 
         // Subtle periodic natural droplet in background

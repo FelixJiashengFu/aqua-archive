@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>水鉴 · AQUA ARCHIVE — 世界高级矿泉水风土图鉴 | An Atlas of Fine Mineral Waters</title>
-  <meta name="description" content="双语高级矿泉水风土图鉴：从北纬79°斯瓦尔巴极地冰川到斯洛文尼亚千毫克镁泉，涵盖真实矿谱数据、交互水波光学、矿化光谱图与侍水师餐酒搭配实验室。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6.5 14.2 6.5 20.5C6.5 25.75 10.75 29.5 16 29.5C21.25 29.5 25.5 25.75 25.5 20.5C25.5 14.2 16 3 16 3Z' fill='%232ea2b8' fill-opacity='0.22' stroke='%230c6984' stroke-width='2'/%3E%3Cpath d='M10 21C12.5 19.8 14.5 22 16.5 21C18.5 19.8 20.2 21.5 22 20.6' fill='none' stroke='%230c6984' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>水鉴 · AQUA ARCHIVE — 世界名泉风土图鉴 | Fine Water Atlas</title>
+  <meta name="description" content="从冰川融水到火山岩泉，按产地与矿化度探索世界名泉。查阅矿物组成，并排品水，挑选适合餐桌与茶席的水。" />
+  <link rel="icon" type="image/svg+xml" href="@asset(aqua.svg)" />
   <!-- INLINE_STYLES -->
 </head>
 <body data-lang="dual">
@@ -18,24 +15,14 @@
   <header class="site-header" id="site-header">
     <nav class="nav-bar" aria-label="Primary navigation">
       <a class="brand-mark" href="#top">
-        <svg class="brand-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="drop-grad" x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38a3b8"/>
-              <stop offset="100%" stop-color="#0b4e64"/>
-            </linearGradient>
-          </defs>
-          <path d="M16 3C16 3 6.5 14.2 6.5 20.5C6.5 25.75 10.75 29.5 16 29.5C21.25 29.5 25.5 25.75 25.5 20.5C25.5 14.2 16 3 16 3Z" fill="url(#drop-grad)" fill-opacity="0.16" stroke="url(#drop-grad)" stroke-width="1.5"/>
-          <path d="M9.5 20.8C12 19.6 14 22 16.5 20.8C19 19.6 20.5 21.4 22.5 20.5" stroke="#0c6984" stroke-width="1.35" stroke-linecap="round"/>
-          <circle cx="13" cy="15.2" r="1.4" fill="#ffffff" opacity="0.9"/>
-        </svg>
+        <img class="brand-emblem" src="@asset(aqua.svg)" width="44" height="48" alt="" />
         <span class="brand-wordmark">
           <span class="brand-zh">水鉴</span>
           <span class="brand-en">AQUA ARCHIVE</span>
         </span>
       </a>
 
-      <ul class="nav-links">
+      <ul class="nav-links" id="nav-links">
         <li><a href="#collection"><span class="bi-zh">风土图鉴</span><span class="bi-en">Collection</span></a></li>
         <li><a href="#spectrum"><span class="bi-zh">矿化光谱</span><span class="bi-en">Spectrum</span></a></li>
         <li><a href="#flight"><span class="bi-zh">品水对比</span><span class="bi-en">Flight</span></a></li>
@@ -50,10 +37,13 @@
           <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
         </div>
         <button type="button" class="sound-btn" id="sound-toggle" aria-pressed="false" aria-label="Toggle subtle water acoustics" title="开启微水声 / Enable subtle water acoustics">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" opacity="0.55"/>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-8v6"/>
+          </svg>
+        </button>
+        <button type="button" id="menu-toggle" class="menu-toggle" aria-label="打开导航 / Menu" aria-controls="nav-links" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+            <path d="M2 7h20M2 16h20"/>
           </svg>
         </button>
       </div>
@@ -67,162 +57,93 @@
   </aside>
 
   <main id="main-content">
-    <!-- Living Water Interactive Hero -->
-    <section class="hero" id="top" aria-label="Hero introduction">
+    <section class="hero" id="top" aria-labelledby="atlas-title">
+      <img class="glacier" src="@asset(glacier.webp)" alt="" fetchpriority="high" />
       <canvas id="water-canvas" aria-hidden="true"></canvas>
-
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <div class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span class="bi-zh">世界名泉风土志</span>
-            <span class="bi-sep" aria-hidden="true">·</span>
-            <span class="bi-en">15 ICONIC TERROIRS</span>
-          </div>
-
-          <h1 class="hero-title">
-            <span class="title-zh bi-zh">水之风土</span>
-            <span class="title-en bi-en">The Terroir of Fine Water</span>
-          </h1>
-
-          <div class="hero-lead">
-            <p class="lead-zh bi-zh">
-              顶级矿泉水从不止于解渴——它是历经数百年火山玄武岩、冰川蛇形丘、石灰岩与极地浮冰慢滤而成的「液态地质志」。以侍水师的尺规，从 10 mg/L 的加拿大纽芬兰万年冰山丈量至 7,481 mg/L 的皇室镁泉。
-            </p>
-            <p class="lead-en bi-en">
-              Fine mineral water is never mere hydration—it is liquid geology, shaped across centuries of basalt, glacial eskers, limestone, and polar ice. Fifteen authentic terroirs across ten nations, charted from 10 to 7,481 mg/L.
-            </p>
-          </div>
-
-          <div class="hero-actions">
-            <a href="#collection" class="btn btn-primary">
-              <span class="bi-zh">探索十五款典藏名泉</span>
-              <span class="bi-sep" aria-hidden="true">·</span>
-              <span class="bi-en">Explore the 15 Waters</span>
-            </a>
-            <a href="#pairing" class="btn btn-glass">
-              <span class="bi-zh">进入餐酒配水实验室</span>
-              <span class="bi-sep" aria-hidden="true">·</span>
-              <span class="bi-en">Gastronomy Pairing Lab</span>
-            </a>
-          </div>
-
-          <div class="hero-metrics">
-            <div>
-              <div class="metric-val">10–7,481</div>
-              <div class="metric-label"><span class="bi-zh">矿化度跨度 (mg/L)</span><span class="bi-en">TDS Span</span></div>
-            </div>
-            <div>
-              <div class="metric-val">10 · 4</div>
-              <div class="metric-label"><span class="bi-zh">十国四大洲原泉</span><span class="bi-en">Nations &amp; Continents</span></div>
-            </div>
-            <div>
-              <div class="metric-val">1564–2016</div>
-              <div class="metric-label"><span class="bi-zh">跨越四世纪水源史</span><span class="bi-en">Spring Provenance</span></div>
-            </div>
-          </div>
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="bi-zh">世界名泉图鉴</span>
+          <span class="bi-sep" aria-hidden="true">/</span>
+          <span class="bi-en">Fine Water Atlas</span>
         </div>
-
-        <!-- Interactive Featured Pour Showcase -->
-        <div class="hero-stage">
-          <div class="spotlight-card" id="hero-spotlight" aria-live="polite"></div>
+        <h1 id="atlas-title" class="hero-title">
+          <span class="title-zh bi-zh">水之风土</span>
+          <span class="title-en bi-en">The Terroir of Fine Water</span>
+        </h1>
+        <div class="hero-lead">
+          <p class="bi-zh">从冰川到火山，探寻 <b data-total="countries"></b> 国 <b data-total="waters"></b> 款名泉的风味。</p>
+          <p class="bi-en">Explore <b data-total="waters"></b> fine waters from <b data-total="countries"></b> countries.</p>
+        </div>
+        <div class="hero-actions">
+          <a href="#collection" class="btn btn-primary">
+            <span class="bi-zh">探索图鉴</span><span class="bi-en">Explore</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+          </a>
+          <a href="#pairing" class="btn btn-glass">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l1.1 6.6a6.2 6.2 0 1 1-12.2 0L7 3Zm5 14v5m-4 0h8M6 10c4-3 8 3 12 0"/></svg>
+            <span class="bi-zh">餐酒搭配</span><span class="bi-en">Pairing</span>
+          </a>
         </div>
       </div>
-
+      <div id="hero-spotlight" role="region" aria-label="精选名泉 / Featured waters">
+        <div id="featured-pour" aria-live="polite" aria-atomic="true"></div>
+        <div class="spot-switcher">
+          <button type="button" data-step="-1" aria-label="上一款 / Previous water">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>
+          </button>
+          <div id="spot-index"></div>
+          <button type="button" data-step="1" aria-label="下一款 / Next water">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="ripple-hint" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" opacity="0.5"/>
+        <svg width="28" height="26" viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M16 3c-1 2.8-4 5-4 8a4 4 0 1 0 8 0c0-3-3-5.2-4-8ZM12 18c-8 2 6 4 9 1l-2-1M7 16c-15 4 0 11 13 9 9-1 15-6 5-9"/>
         </svg>
-        <span class="bi-zh">轻触或划过水面激起涟漪</span>
-        <span class="bi-sep">·</span>
-        <span class="bi-en">Move or click to ripple the water</span>
+        <span class="bi-zh">轻触水面，泛起涟漪</span><span class="bi-sep">/</span><span class="bi-en">Touch the water</span>
       </div>
     </section>
-
-    <!-- Meniscus Wave Boundary -->
-    <div class="meniscus-divider" aria-hidden="true">
-      <svg viewBox="0 0 1440 44" preserveAspectRatio="none">
-        <path d="M0,24 C240,4 480,42 720,22 C960,2 1200,38 1440,18 L1440,44 L0,44 Z" fill="rgba(255,255,255,0.42)"/>
-        <path d="M0,24 C240,4 480,42 720,22 C960,2 1200,38 1440,18" fill="none" stroke="rgba(12,105,132,0.16)" stroke-width="1.2"/>
-      </svg>
-    </div>
 
     <!-- Section 1: Curated Collection -->
     <section class="section" id="collection">
       <div class="container">
         <header class="section-header">
           <div>
-            <div class="section-kicker">01 · <span class="bi-zh">典藏风土名录</span><span class="bi-sep">/</span><span class="bi-en">CURATED ARCHIVE</span></div>
+            <div class="section-kicker">01 <span></span> <span class="bi-zh">风土图鉴</span><span class="bi-sep">/</span><span class="bi-en">COLLECTION</span></div>
             <h2 class="section-title">
-              <span class="zh bi-zh">十五处世界名泉图鉴</span>
-              <span class="en bi-en">Fifteen Iconic Mineral Waters</span>
+              <span class="zh bi-zh">典藏名泉</span>
+              <span class="en bi-en">The Collection</span>
             </h2>
           </div>
-          <p class="section-desc">
-            <span class="bi-zh">按气泡形态、矿化度等级或地质水源筛选，点击任意瓶身可展开完整化学指纹与侍水档案。</span>
-            <span class="bi-sep">·</span>
-            <span class="bi-en">Filter by effervescence, TDS minerality, or aquifer geology. Inspect any vessel for its lab profile and tasting notes.</span>
-          </p>
+          <div class="collection-stats">
+            <div><b data-total="waters"></b><span><span class="bi-zh">款水</span> <span class="bi-en">Waters</span></span></div>
+            <div><b data-total="countries"></b><span><span class="bi-zh">国家</span> <span class="bi-en">Countries</span></span></div>
+            <div><b data-total="tds"></b><span>TDS · mg/L</span></div>
+          </div>
         </header>
 
-        <!-- Glass Filter Bar -->
-        <div class="filter-bar" role="region" aria-label="Water filters">
-          <div class="filter-row">
-            <div class="filter-group" role="group" aria-label="Carbonation filter">
-              <span class="filter-label"><span class="bi-zh">气泡</span><span class="bi-sep">/</span><span class="bi-en">Fizz</span></span>
-              <button type="button" class="pill-btn is-active" data-filter-type="carbonation" data-filter-val="all" aria-pressed="true"><span class="bi-zh">全部</span><span class="bi-sep">·</span><span class="bi-en">All</span></button>
-              <button type="button" class="pill-btn" data-filter-type="carbonation" data-filter-val="still" aria-pressed="false"><span class="bi-zh">静止无气</span><span class="bi-sep">·</span><span class="bi-en">Still</span></button>
-              <button type="button" class="pill-btn" data-filter-type="carbonation" data-filter-val="natural-sparkling" aria-pressed="false"><span class="bi-zh">天然含气</span><span class="bi-sep">·</span><span class="bi-en">Natural CO₂</span></button>
-              <button type="button" class="pill-btn" data-filter-type="carbonation" data-filter-val="sparkling" aria-pressed="false"><span class="bi-zh">典雅加气</span><span class="bi-sep">·</span><span class="bi-en">Sparkling</span></button>
+        <div class="filter-bar" role="region" aria-label="筛选图鉴 / Water filters">
+          <div class="filter-group" id="fizz-filter" role="group" aria-label="气泡 / Carbonation"></div>
+          <div class="filter-tools">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+              </svg>
+              <input type="search" id="water-search" aria-label="搜索名泉 / Search waters" />
             </div>
-
-            <div class="filter-group" role="group" aria-label="Minerality TDS tier filter">
-              <span class="filter-label"><span class="bi-zh">矿化度</span><span class="bi-sep">/</span><span class="bi-en">TDS</span></span>
-              <button type="button" class="pill-btn is-active" data-filter-type="tdsTier" data-filter-val="all" aria-pressed="true"><span class="bi-zh">全部</span><span class="bi-sep">·</span><span class="bi-en">All</span></button>
-              <button type="button" class="pill-btn" data-filter-type="tdsTier" data-filter-val="super-low" aria-pressed="false"><span class="bi-zh">极低 &lt;50</span><span class="bi-sep">·</span><span class="bi-en">Super Low</span></button>
-              <button type="button" class="pill-btn" data-filter-type="tdsTier" data-filter-val="low" aria-pressed="false"><span class="bi-zh">轻柔 50–250</span><span class="bi-sep">·</span><span class="bi-en">Low</span></button>
-              <button type="button" class="pill-btn" data-filter-type="tdsTier" data-filter-val="medium" aria-pressed="false"><span class="bi-zh">均衡 250–800</span><span class="bi-sep">·</span><span class="bi-en">Medium</span></button>
-              <button type="button" class="pill-btn" data-filter-type="tdsTier" data-filter-val="high" aria-pressed="false"><span class="bi-zh">丰沛 800+</span><span class="bi-sep">·</span><span class="bi-en">High</span></button>
-              <button type="button" class="pill-btn" data-filter-type="tdsTier" data-filter-val="very-high" aria-pressed="false"><span class="bi-zh">极高 1500+</span><span class="bi-sep">·</span><span class="bi-en">Very High</span></button>
-            </div>
+            <select class="sort-select" id="water-sort" aria-label="排序 / Sort waters"></select>
           </div>
-
-          <div class="filter-row">
-            <div class="filter-group" role="group" aria-label="Origin region filter">
-              <span class="filter-label"><span class="bi-zh">产区</span><span class="bi-sep">/</span><span class="bi-en">Region</span></span>
-              <button type="button" class="pill-btn is-active" data-filter-type="region" data-filter-val="all" aria-pressed="true"><span class="bi-zh">全球</span><span class="bi-sep">·</span><span class="bi-en">Global</span></button>
-              <button type="button" class="pill-btn" data-filter-type="region" data-filter-val="canada" aria-pressed="false"><span class="bi-zh">加拿大</span><span class="bi-sep">·</span><span class="bi-en">Canada</span></button>
-              <button type="button" class="pill-btn" data-filter-type="region" data-filter-val="europe" aria-pressed="false"><span class="bi-zh">欧洲与北欧</span><span class="bi-sep">·</span><span class="bi-en">Europe &amp; Nordic</span></button>
-              <button type="button" class="pill-btn" data-filter-type="region" data-filter-val="apac" aria-pressed="false"><span class="bi-zh">亚太</span><span class="bi-sep">·</span><span class="bi-en">Asia-Pacific</span></button>
-            </div>
-
-            <div class="filter-group" role="group" aria-label="Aquifer geology filter">
-              <span class="filter-label"><span class="bi-zh">地质</span><span class="bi-sep">/</span><span class="bi-en">Terroir</span></span>
-              <button type="button" class="pill-btn is-active" data-filter-type="geology" data-filter-val="all" aria-pressed="true"><span class="bi-zh">全部</span><span class="bi-sep">·</span><span class="bi-en">All</span></button>
-              <button type="button" class="pill-btn" data-filter-type="geology" data-filter-val="glacier" aria-pressed="false"><span class="bi-zh">冰川与冰碛丘</span><span class="bi-sep">·</span><span class="bi-en">Glacier</span></button>
-              <button type="button" class="pill-btn" data-filter-type="geology" data-filter-val="volcanic" aria-pressed="false"><span class="bi-zh">火山岩层</span><span class="bi-sep">·</span><span class="bi-en">Volcanic</span></button>
-              <button type="button" class="pill-btn" data-filter-type="geology" data-filter-val="alpine" aria-pressed="false"><span class="bi-zh">高山冰碛</span><span class="bi-sep">·</span><span class="bi-en">Alpine</span></button>
-              <button type="button" class="pill-btn" data-filter-type="geology" data-filter-val="artesian" aria-pressed="false"><span class="bi-zh">深层自流</span><span class="bi-sep">·</span><span class="bi-en">Artesian</span></button>
-              <button type="button" class="pill-btn" data-filter-type="geology" data-filter-val="thermal-chalk" aria-pressed="false"><span class="bi-zh">石灰岩/地热</span><span class="bi-sep">·</span><span class="bi-en">Limestone</span></button>
-            </div>
-          </div>
-
-          <div class="filter-row">
-            <div class="filter-tools" style="width:100%;">
-              <div class="search-box">
-                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
-                </svg>
-                <input type="search" id="water-search" aria-label="Search mineral waters" placeholder="搜索品牌、产地 · Search…" />
-              </div>
-              <select class="sort-select" id="water-sort" aria-label="Sort waters"></select>
-              <span class="result-count" id="result-count"></span>
-            </div>
+          <div class="facet-row">
+            <select class="sort-select" data-facet="region" aria-label="产区 / Region"></select>
+            <select class="sort-select" data-facet="geology" aria-label="地质 / Geology"></select>
+            <select class="sort-select" data-facet="tdsTier" aria-label="矿化度 / Minerality"></select>
+            <button type="button" id="clear-filters"><span class="bi-zh">重置</span> <span class="bi-en">Reset</span></button>
+            <span class="result-count" id="result-count" role="status"></span>
           </div>
         </div>
-
-        <!-- 12-Water Gallery Grid -->
         <div class="water-grid" id="water-grid"></div>
+        <button type="button" class="btn btn-glass" id="show-more" aria-controls="water-grid"></button>
       </div>
     </section>
 
@@ -238,7 +159,7 @@
             </h2>
           </div>
           <p class="section-desc">
-            <span class="bi-zh">在对数坐标中一览十五款名泉的矿质跨度：切换三组化学维度，悬停查看水滴详情，点击直达完整档案。</span>
+            <span class="bi-zh">切换三组坐标，比较不同水源的矿物组成。点选水滴查看档案。</span>
             <span class="bi-sep">·</span>
             <span class="bi-en">Explore how geology shapes chemistry across logarithmic scales. Hover any droplet to inspect or click to open its dossier.</span>
           </p>
@@ -254,7 +175,7 @@
                 Ca²⁺ × Mg²⁺ <span class="bi-zh">· 钙镁硬度矩阵</span>
               </button>
               <button type="button" class="pill-btn" data-spectrum-mode="sio2-na" aria-pressed="false">
-                SiO₂ × Na⁺ <span class="bi-zh">· 偏硅酸与咸鲜</span>
+                SiO₂ × Na⁺ <span class="bi-zh">· 二氧化硅与钠</span>
               </button>
             </div>
             <div class="spectrum-legend">
@@ -271,7 +192,7 @@
 
           <div class="spectrum-wrap">
             <div id="spectrum-chart"></div>
-            <div class="spectrum-tooltip" id="spectrum-tooltip" role="tooltip"></div>
+            <div class="spectrum-tooltip" id="spectrum-tooltip" role="tooltip" aria-label="矿物数据 / Mineral profile"></div>
           </div>
         </div>
       </div>
@@ -289,7 +210,7 @@
             </h2>
           </div>
           <p class="section-desc">
-            <span class="bi-zh">自由挑选三款矿泉水，叠加感官雷达图与离子参数，系统将自动推演最科学的侍水品饮次序。</span>
+            <span class="bi-zh">选两到三款水，比较矿物组成和风味。建议先喝无气水，同类中由淡入浓。</span>
             <span class="bi-sep">·</span>
             <span class="bi-en">Compare up to three waters across sensory dimensions and lab ions, with an automatically sequenced sommelier tasting order.</span>
           </p>
@@ -305,9 +226,9 @@
             <div class="compare-table-wrap">
               <table class="compare-table" id="flight-table"></table>
               <p style="margin:0.65rem 0 0;font-size:0.72rem;color:var(--ink-whisper);">
-                <span class="bi-zh">注：深青粗体标示当前对比组中的最高实测值（均以 mg/L 计）。</span>
+                <span class="bi-zh">深蓝粗体标出同一行中最高的单值。浓度单位为 mg/L，pH 无单位。</span>
                 <span class="bi-sep">·</span>
-                <span class="bi-en">Note: Bold teal highlights the highest measured concentration within the selected flight (mg/L).</span>
+                <span class="bi-en">Bold values mark row maxima, excluding ranges. Concentrations are in mg/L.</span>
               </p>
             </div>
           </div>
@@ -350,7 +271,7 @@
             </h2>
           </div>
           <p class="section-desc">
-            <span class="bi-zh">厘清关于 TDS、偏硅酸、天然微泡与侍水礼仪的常见迷思。</span>
+            <span class="bi-zh">厘清关于 TDS、硅含量、天然微泡与侍水礼仪的常见迷思。</span>
             <span class="bi-sep">·</span>
             <span class="bi-en">Distilling mineral science, bubble architecture, serving temperature, and provenance over packaging hype.</span>
           </p>
@@ -366,7 +287,7 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <div class="footer-brand">水鉴 <span>AQUA ARCHIVE</span></div>
+          <div class="footer-brand"><img src="@asset(aqua.svg)" width="36" height="40" alt="" /> 水鉴 <span>AQUA ARCHIVE</span></div>
           <p class="footer-note">
             <span class="bi-zh">一份献给「液态风土」的双语互动图鉴。每一滴矿泉水皆记录着雨雪穿越岩层的时间与地质记忆——愿你在举杯之间，品出比解渴更深的澄澈层次。</span>
             <span class="bi-sep">·</span>
@@ -378,15 +299,15 @@
             <span class="bi-zh">数据溯源与客观声明</span><span class="bi-sep">/</span><span class="bi-en">DATA METHODOLOGY &amp; NOTE</span>
           </div>
           <p class="footer-note">
-            <span class="bi-zh">本页所载 TDS、pH 与主要离子（Ca²⁺、Mg²⁺、Na⁺、HCO₃⁻、SiO₂）均核自各品牌官方水质报告及 Fine Waters 登记资料。天然矿泉水受季节降雨与地下补给影响，不同批次存在轻微自然波动；品牌未单列之离子均据实标注为 N/R（未公开），绝不杜撰。</span>
+            <span class="bi-zh">矿物数据来自品牌资料及 Fine Waters 档案，取样、批次和产品版本会影响数值。N/R 代表无可用数值。风味雷达、侍水温度与配餐为品鉴建议。瓶图仅供识别，包装可能随地区变化。</span>
             <span class="bi-sep">·</span>
-            <span class="bi-en">All TDS, pH, and ion values reflect official brand laboratory reports and Fine Waters registries. Natural springs vary slightly by season; unpublished ions are explicitly marked N/R rather than estimated.</span>
+            <span class="bi-en">Profiles draw on brand data and Fine Waters. Batches and editions vary. N/R means no numeric value is available. Sensory scores, serving temperatures and pairings are editorial suggestions. Packaging may vary.</span>
           </p>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>AQUA ARCHIVE · 水鉴 · 15 CURATED TERROIRS</span>
-        <span>HYDROLOGICAL SPECTRUM · 10 – 7,481 mg/L TDS</span>
+        <span>AQUA ARCHIVE · 水鉴 · <span data-total="waters"></span> CURATED WATERS</span>
+        <span>HYDROLOGICAL SPECTRUM · <span data-total="tds"></span> mg/L TDS</span>
       </div>
     </div>
   </footer>
@@ -407,7 +328,7 @@
         <div id="dossier-title"></div>
         <button type="button" class="dossier-close" id="dossier-close-btn" aria-label="Close dossier">×</button>
       </div>
-      <div class="dossier-scroll" id="dossier-body"></div>
+      <div class="dossier-scroll" id="dossier-body" tabindex="0"></div>
     </div>
   </div>
 

@@ -6,6 +6,7 @@
   "description": "水鉴 · AQUA ARCHIVE — Bilingual Curated Luxury Mineral Water Atlas",
   "scripts": {
     "build": "node scripts/build-singlefile.mjs",
-    "serve": "python3 -m http.server 4173 --directory dist"
+    "serve": "python3 -m http.server 4173 --directory dist",
+    "test": "node scripts/build-singlefile.mjs --dist-only && node scripts/check.mjs"
   }
 }

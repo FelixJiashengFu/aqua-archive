@@ -1,10 +1,4 @@
-/* ==========================================================================
-   Real Bottle Studio Showcase Renderer
-   Renders high-resolution transparent studio photography for all 15 iconic
-   mineral waters floating over luminous refracted caustic water puddles,
-   complete with calibrated floating CO2 micro-bubbles for sparkling waters.
-   ========================================================================== */
-
+/* Bottle photography and effervescence overlay. */
 (function (global) {
   'use strict';
 
@@ -36,7 +30,7 @@
     const showRipple = context !== 'slot';
 
     return `
-      <div class="bottle-stage bottle-stage--${context}" style="--bottle-h:${height}px;--bottle-rgb:${rgb};">
+      <div class="bottle-stage bottle-stage--${context} ${water.sourceUrl ? "bottle-stage--print" : ""}" style="--bottle-h:${height}px;--bottle-rgb:${rgb};">
         ${showRipple ? `<div class="bottle-caustic-pool" aria-hidden="true"></div>` : ''}
         ${showBubbles ? renderSparklingAura(water) : ''}
         <img

@@ -6,7 +6,7 @@
   'use strict';
 
   const {
-    WATERS,
+    WATERS, formatPH,
     HERO_SPOTLIGHTS,
     PAIRING_SCENARIOS,
     MONOGRAPH_NOTES,
@@ -15,7 +15,9 @@
     GEOLOGY_LABELS,
   } = global.AquaData;
 
+  const PAGE_SIZE = 12;
   const state = {
+    limit: PAGE_SIZE,
     lang: 'dual', // 'dual' | 'zh' | 'en'
     heroWaterId: HERO_SPOTLIGHTS[0],
     filters: {
@@ -32,12 +34,6 @@
     dossierId: null,
     lastFocusedEl: null,
   };
-
-  function regionOf(w) {
-    if (w.countryEn === 'Canada') return 'canada';
-    if (['China', 'Japan', 'New Zealand', 'Fiji'].includes(w.countryEn)) return 'apac';
-    return 'europe';
-  }
 
   function getWater(id) {
     return WATERS.find((w) => w.id === id) || WATERS[0];
@@ -92,11 +88,12 @@
       searchInput.placeholder = lang === 'zh'
         ? '搜索品牌、产地或风味…'
         : lang === 'en'
-          ? 'Search brand, terroir, or note…'
-          : '搜索品牌、产地 · Search…';
+          ? 'Search water or origin…'
+          : '搜索 · Search…';
     }
 
     renderSortOptions();
+    renderFilters();
     renderHeroSpotlight();
     renderCollection();
     renderSpectrum();
@@ -110,11 +107,11 @@
     const sel = document.getElementById('water-sort');
     if (!sel) return;
     const opts = [
-      { v: 'curated',  zh: '排序：策展风土序', en: 'Sort: Curated Order' },
-      { v: 'tds-asc',  zh: '矿化度 TDS：低 → 高', en: 'TDS: Softest → Richest' },
-      { v: 'tds-desc', zh: '矿化度 TDS：高 → 低', en: 'TDS: Richest → Softest' },
-      { v: 'ph-desc',  zh: '酸碱度 pH：碱 → 酸', en: 'pH: Alkaline → Acidic' },
-      { v: 'heritage', zh: '水源历史：古老优先', en: 'Heritage: Oldest First' },
+      { v: 'curated',  zh: '精选', en: 'Curated' },
+      { v: 'tds-asc',  zh: '矿化度 ↑', en: 'TDS ↑' },
+      { v: 'tds-desc', zh: '矿化度 ↓', en: 'TDS ↓' },
+      { v: 'ph-desc',  zh: 'pH ↓', en: 'pH ↓' },
+      { v: 'heritage', zh: '创立年份 ↑', en: 'Oldest' },
     ];
     sel.innerHTML = opts
       .map((o) => `<option value="${o.v}" ${state.filters.sort === o.v ? 'selected' : ''}>${pickText(o.zh, o.en)}</option>`)
@@ -125,110 +122,125 @@
      2. Hero Featured Pour Spotlight (Coupled with Water Canvas Physics)
      ------------------------------------------------------------------------ */
   function renderHeroSpotlight() {
-    const root = document.getElementById('hero-spotlight');
-    if (!root) return;
-    const w = getWater(state.heroWaterId);
-    const tier = TDS_TIERS[w.tdsTier];
-
-    const noteHtml = state.lang === 'zh'
-      ? w.taglineZh
-      : state.lang === 'en'
-        ? w.taglineEn
-        : `${w.taglineZh}<br><span style="color:var(--ink-muted);font-style:italic;font-family:var(--font-display-en);font-size:0.95rem;">${w.taglineEn}</span>`;
-
-    const switcherHtml = HERO_SPOTLIGHTS.map((id) => {
-      const item = getWater(id);
-      const isAct = id === w.id;
-      const shortZh = item.nameZh.split(' ')[0].replace(/·.*/, '');
-      const label = state.lang === 'zh' ? shortZh : item.nameEn;
-      return `
-        <button type="button" class="spot-tab ${isAct ? 'is-active' : ''}" data-spot-id="${item.id}" aria-pressed="${isAct}">
-          <span class="spot-tab-name">${label}</span>
-          <span class="spot-tab-tds">${item.tds.toLocaleString()} mg/L</span>
-        </button>
-      `;
-    }).join('');
-
+    const water = getWater(state.heroWaterId);
+    const index = HERO_SPOTLIGHTS.indexOf(water.id);
+    const number = i => String(i).padStart(2, '0');
+    const region = water.regionEn.split(',').pop().trim();
+    const label = state.lang === 'en' ? region + ', ' + water.countryEn : water.nameZh;
+    const root = document.getElementById('featured-pour');
     root.innerHTML = `
-      <div class="spotlight-top">
-        <span class="spotlight-kicker">${bi('侍水师焦点杯', 'FEATURED POUR')}</span>
-        <span class="spotlight-coords">${w.coords}</span>
-      </div>
-      <div class="spotlight-body">
-        <div class="spotlight-vessel">
-          ${global.AquaBottles.renderBottleSVG(w, { height: 214, context: 'hero' })}
-        </div>
-        <div>
-          <h2 class="spotlight-name-en">${w.nameEn}</h2>
-          <div class="spotlight-name-zh">${bi(w.nameZh, `${w.regionEn}, ${w.countryEn}`, '·')}</div>
-          <p class="spotlight-note">${noteHtml}</p>
-          <div class="spotlight-specs">
-            <div class="spec-chip">
-              <div class="spec-chip-label">TDS</div>
-              <div class="spec-chip-val">${w.tds.toLocaleString()}</div>
-            </div>
-            <div class="spec-chip">
-              <div class="spec-chip-label">pH</div>
-              <div class="spec-chip-val">${w.ph.toFixed(1)}</div>
-            </div>
-            <div class="spec-chip">
-              <div class="spec-chip-label">${state.lang === 'en' ? 'Class' : '矿级'}</div>
-              <div class="spec-chip-val" style="font-size:0.74rem;color:${tier.color}">${state.lang === 'en' ? tier.labelEn : tier.labelZh}</div>
-            </div>
-          </div>
-          <button type="button" class="card-btn card-btn-inspect" data-open-dossier="${w.id}" style="width:100%;white-space:nowrap;">
-            ${bi('品鉴档案', 'Open Dossier')} →
-          </button>
-        </div>
-      </div>
-      <div class="spotlight-switcher" role="group" aria-label="Featured water selector">
-        ${switcherHtml}
+      <button type="button" class="vessel" data-open-dossier="${water.id}" aria-label="${water.nameEn} · ${pickText('品鉴档案', 'Open profile')}">
+        <img src="${global.AquaBottlePhotos[water.id]}" alt="" class="hero-bottle" draggable="false" fetchpriority="high"/>
+      </button>
+      <div class="pour-label">
+        <div class="pour-kicker">${bi('精选名泉', 'Featured')}</div>
+        <h2>${water.nameEn}</h2>
+        <p>${label}</p>
+        <div class="pour-ions"><span>TDS <b>${water.tds.toLocaleString()}</b> mg/L</span><span>pH <b>${formatPH(water)}</b></span></div>
+        <button type="button" class="pour-link" data-open-dossier="${water.id}">
+          ${bi('品鉴档案', 'Profile')}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14M6 5h13v13"/></svg>
+        </button>
       </div>
     `;
-
-    root.querySelectorAll('[data-spot-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.heroWaterId = btn.dataset.spotId;
-        const nextW = getWater(state.heroWaterId);
-        renderHeroSpotlight();
-        if (global.AquaWaterEngine) {
-          global.AquaWaterEngine.setWaterMood({
-            tintRGB: nextW.tintRGB,
-            effervescence: nextW.effervescence,
-            bubbleScale: nextW.bubbleScale,
-          });
-        }
-        if (global.AquaAudio && global.AquaAudio.enabled) {
-          global.AquaAudio.playDroplet(0.65);
-        }
-      });
-    });
-
-    const openBtn = root.querySelector('[data-open-dossier]');
-    if (openBtn) {
-      openBtn.addEventListener('click', () => openDossier(w.id, openBtn));
-    }
+    document.getElementById('spot-index').innerHTML = `
+      <b>${number(index + 1)}</b>
+      <div class="spot-steps">${HERO_SPOTLIGHTS.map((id, i) =>
+        `<button type="button" data-spot-id="${id}" aria-label="${getWater(id).nameEn}" aria-pressed="${i === index}"></button>`
+      ).join('')}</div>
+      <span>${number(HERO_SPOTLIGHTS.length)}</span>`;
+    global.AquaWaterEngine?.setWaterMood(water);
   }
+
+  function initSpotlight() {
+    document.getElementById('hero-spotlight').addEventListener('click', e => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      const { openDossier: id, step, spotId } = button.dataset;
+      if (id) return openDossier(id, button);
+      const i = HERO_SPOTLIGHTS.indexOf(state.heroWaterId);
+      const n = HERO_SPOTLIGHTS.length;
+      state.heroWaterId = spotId || HERO_SPOTLIGHTS[(i + Number(step) + n) % n];
+      renderHeroSpotlight();
+      if (spotId) document.querySelector('[data-spot-id][aria-pressed="true"]').focus({ preventScroll: true });
+      global.AquaAudio?.playDroplet(0.65);
+    });
+  }
+
+  const regions = {
+    'north-america': ['北美洲', 'North America', ['Canada', 'USA', 'Mexico']],
+    'south-america': ['南美洲', 'South America', ['Argentina', 'Chile', 'Peru']],
+    europe: ['欧洲', 'Europe', ['Italy', 'Norway', 'France', 'Spain', 'Slovenia', 'Portugal', 'Germany', 'Greece', 'Romania', 'Switzerland', 'United Kingdom', 'Iceland']],
+    asia: ['亚洲', 'Asia', ['China', 'Japan', 'India']],
+    oceania: ['大洋洲', 'Oceania', ['Australia', 'Fiji', 'New Zealand']],
+    africa: ['非洲', 'Africa', ['South Africa']],
+  };
+
+  function initTotals() {
+    const data = WATERS.map(w => w.tds);
+    const stats = {
+      waters: WATERS.length,
+      countries: new Set(WATERS.map(w => w.countryEn)).size,
+      tds: Math.min(...data).toLocaleString() + '–' + Math.max(...data).toLocaleString(),
+    };
+    document.querySelectorAll('[data-total]').forEach(el => el.textContent = stats[el.dataset.total]);
+  }
+
+  function renderFilters() {
+    const options = (pairs, key) => pairs.map(([value, label]) =>
+      `<option value="${value}" ${state.filters[key] === value ? 'selected' : ''}>${label}</option>`).join('');
+    const regionsList = Object.entries(regions);
+    const countries = [...new Map(WATERS.map(w => [w.countryEn, w.countryZh]))].sort(([a], [b]) => a.localeCompare(b));
+    const all = (zh, en) => ['all', pickText(zh, en)];
+    document.querySelector('[data-facet="region"]').innerHTML = options([
+      all('产区', 'Origin'),
+      ...regionsList.map(([id, [zh, en]]) => [id, pickText(zh, en)]),
+    ], 'region') + `<optgroup label="${pickText('国家', 'Countries')}">${options(
+      countries.map(([en, zh]) => [en, pickText(zh, en)]), 'region'
+    )}</optgroup>`;
+    document.querySelector('[data-facet="geology"]').innerHTML = options([
+      all('水源', 'Source'),
+      ...Object.entries(GEOLOGY_LABELS).map(([id, v]) => [id, pickText(v.zh, v.en)]),
+    ], 'geology');
+    document.querySelector('[data-facet="tdsTier"]').innerHTML = options([
+      all('矿化度', 'Minerality'),
+      ...Object.entries(TDS_TIERS).map(([id, v]) => [id, pickText(v.labelZh, v.labelEn) + ' · ' + v.range]),
+    ], 'tdsTier');
+
+    const tabs = { all: { zh: '全部', en: 'All' }, ...CARBONATION_LABELS };
+    document.getElementById('fizz-filter').innerHTML = Object.entries(tabs).map(([id, v]) => {
+      const selected = state.filters.carbonation === id;
+      return `<button type="button" class="pill-btn ${selected ? 'is-active' : ''}"
+        data-carbonation="${id}" aria-pressed="${selected}">${bi(v.zh, id === 'natural-sparkling' ? 'Natural CO₂' : v.en)}</button>`;
+    }).join('');
+  }
+
+  function normalizeQuery(text) {
+    return text.normalize('NFD').replace(/\p{Mark}/gu, '').toLowerCase().replace(/[\s.'’·-]/g, '');
+  }
+
 
   /* ------------------------------------------------------------------------
      3. Curated Collection Grid (Filters, Search, Sort)
      ------------------------------------------------------------------------ */
   function getFilteredWaters() {
     const { carbonation, tdsTier, region, geology, query, sort } = state.filters;
-    const q = query.trim().toLowerCase();
+    const q = normalizeQuery(query);
 
     let list = WATERS.filter((w) => {
       if (carbonation !== 'all' && w.carbonationKey !== carbonation) return false;
       if (tdsTier !== 'all' && w.tdsTier !== tdsTier) return false;
-      if (region !== 'all' && regionOf(w) !== region) return false;
+      if (region !== 'all' && region !== w.countryEn && !regions[region]?.[2].includes(w.countryEn)) return false;
       if (geology !== 'all' && w.geologyKey !== geology) return false;
       if (q) {
         const hay = [
           w.nameEn, w.nameZh, w.countryEn, w.countryZh,
           w.regionEn, w.regionZh, w.geologyEn, w.geologyZh,
+          GEOLOGY_LABELS[w.geologyKey].zh, GEOLOGY_LABELS[w.geologyKey].en,
+          ...w.pairingsZh, ...w.pairingsEn,
           w.taglineZh, w.taglineEn, w.tastingNoteZh, w.tastingNoteEn,
         ].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!normalizeQuery(hay).includes(q)) return false;
       }
       return true;
     });
@@ -236,14 +248,15 @@
     list = list.slice();
     if (sort === 'tds-asc') list.sort((a, b) => a.tds - b.tds);
     else if (sort === 'tds-desc') list.sort((a, b) => b.tds - a.tds);
-    else if (sort === 'ph-desc') list.sort((a, b) => b.ph - a.ph);
+    else if (sort === 'ph-desc') list.sort((a, b) => (b.ph ?? -1) - (a.ph ?? -1));
     else if (sort === 'heritage') list.sort((a, b) => a.heritageYear - b.heritageYear);
     else list.sort((a, b) => a.rank - b.rank);
 
     return list;
   }
 
-  function renderCollection() {
+  function renderCollection(resetPage = false) {
+    if (resetPage) state.limit = PAGE_SIZE;
     const grid = document.getElementById('water-grid');
     const countEl = document.getElementById('result-count');
     if (!grid) return;
@@ -251,11 +264,16 @@
     const list = getFilteredWaters();
     if (countEl) {
       countEl.innerHTML = state.lang === 'zh'
-        ? `显示 ${list.length} / ${WATERS.length} 款名泉`
+        ? `匹配 ${list.length} / ${WATERS.length} 款名泉`
         : state.lang === 'en'
-          ? `Showing ${list.length} of ${WATERS.length} waters`
+          ? `Matched ${list.length} of ${WATERS.length} waters`
           : `${list.length} / ${WATERS.length} 款名泉 · Terroirs`;
     }
+
+    const showMore = document.getElementById('show-more');
+    const remaining = list.length - state.limit;
+    showMore.hidden = remaining <= 0;
+    showMore.innerHTML = bi('查看更多', 'Show more') + ` (${Math.min(state.limit, list.length)} / ${list.length}) ↓`;
 
     if (list.length === 0) {
       grid.innerHTML = `
@@ -264,7 +282,7 @@
             ${bi('当前筛选条件下未找到匹配名泉', 'No matching waters for the current filter')}
           </p>
           <p style="font-size:0.86rem;color:var(--ink-muted);margin:0 0 1.2rem;">
-            ${bi('可尝试放宽矿化度、产区或地质筛选条件，探索全部十五处世界风土。', 'Try clearing one or more filters to browse all fifteen geological terroirs.')}
+            ${bi('请尝试其他关键词，或清空筛选条件。', 'Try another search or clear the filters.')}
           </p>
           <button type="button" class="btn btn-primary" id="reset-filters-btn">
             ${bi('重置全部筛选', 'Reset All Filters')}
@@ -278,7 +296,7 @@
       return;
     }
 
-    grid.innerHTML = list.map((w) => {
+    grid.innerHTML = list.slice(0, state.limit).map((w) => {
       const tier = TDS_TIERS[w.tdsTier];
       const carb = CARBONATION_LABELS[w.carbonationKey];
       const inFlight = state.flightIds.includes(w.id);
@@ -292,10 +310,10 @@
           : `${w.taglineZh}<span style="display:block;margin-top:0.25rem;font-size:0.78rem;color:var(--ink-muted);">${w.taglineEn}</span>`;
 
       return `
-        <article class="water-card" style="--card-aura: rgba(${w.tintRGB.join(',')}, 0.17)">
+        <article class="water-card" data-id="${w.id}" style="--card-aura: rgba(${w.tintRGB.join(',')}, 0.17)">
           <div class="card-atelier" data-open-dossier="${w.id}" role="button" tabindex="0" aria-label="Inspect ${w.nameEn}">
             <div class="card-stamp-top">
-              <span class="card-index">NO. ${numStr} · ${w.countryEn.toUpperCase()}</span>
+              <span class="card-index">NO. ${numStr} · ${state.lang === 'zh' ? w.countryZh : w.countryEn.toUpperCase()}</span>
               <span class="card-heritage">EST. ${w.heritageYear}</span>
             </div>
             ${global.AquaBottles.renderBottleSVG(w, { height: 176, context: 'card' })}
@@ -306,9 +324,9 @@
                 <span class="badge-dot" style="background:${tier.color}"></span>
                 TDS ${w.tds.toLocaleString()} mg/L
               </span>
-              <span class="badge">pH ${w.ph.toFixed(1)}</span>
+              <span class="badge">pH ${formatPH(w)}</span>
               <span class="badge ${isSpark ? 'badge-spark' : ''}">
-                ${isSpark ? '◌ ' : '— '}${bi(carb.zh, carb.en === 'Naturally Sparkling' ? 'Natural CO₂' : carb.en, '·')}
+                ${isSpark ? '◌ ' : ''}${state.lang === 'en' ? (carb.en === 'Naturally Sparkling' ? 'Natural CO₂' : carb.en) : carb.zh}
               </span>
             </div>
             <div class="card-title-row">
@@ -342,10 +360,10 @@
             </div>
             <div class="card-footer">
               <button type="button" class="card-btn card-btn-inspect" data-open-dossier="${w.id}">
-                ${bi('深度品鉴', 'Inspect')}
+                ${bi('档案', 'Profile')}
               </button>
               <button type="button" class="card-btn card-btn-compare ${inFlight ? 'is-added' : ''}" data-toggle-flight="${w.id}" aria-pressed="${inFlight}">
-                ${inFlight ? `✓ ${pickText('已在对比', 'In Flight')}` : `+ ${pickText('加入对比', 'Compare')}`}
+                ${inFlight ? `✓ ${bi('已选', 'Added')}` : `+ ${bi('对比', 'Compare')}`}
               </button>
             </div>
           </div>
@@ -375,10 +393,9 @@
     if (searchInput) searchInput.value = '';
     const sortSel = document.getElementById('water-sort');
     if (sortSel) sortSel.value = 'curated';
-    document.querySelectorAll('[data-filter-type]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.filterVal === 'all');
-    });
-    renderCollection();
+    renderFilters();
+    renderCollection(true);
+    searchInput?.focus({ preventScroll: true });
   }
 
   /* ------------------------------------------------------------------------
@@ -419,10 +436,10 @@
         `;
         let left = 24, top = 24;
         if (evt && evt.clientX) {
-          left = Math.min(rect.width - 260, Math.max(12, evt.clientX - rect.left + 16));
+          left = Math.max(6, Math.min(rect.width - tooltip.offsetWidth - 8, evt.clientX - rect.left + 16));
           top = Math.min(rect.height - 120, Math.max(12, evt.clientY - rect.top - 16));
         }
-        tooltip.style.left = `${left}px`;
+        tooltip.style.left = `${left + chartBox.parentElement.scrollLeft}px`;
         tooltip.style.top = `${top}px`;
         tooltip.classList.add('is-visible');
       };
@@ -455,7 +472,7 @@
       if (state.flightIds.length > 2) {
         state.flightIds.splice(idx, 1);
       } else {
-        // Keep at least 2 waters for comparison; swap the last slot if needed
+        // A flight needs at least two selections.
         return;
       }
     } else {
@@ -464,9 +481,13 @@
       }
       state.flightIds.push(id);
     }
+    const trigger = state.lastFocusedEl;
+    const wasCard = trigger?.closest('.water-card');
     renderCollection();
+    if (wasCard) state.lastFocusedEl = document.querySelector(`.water-card [data-open-dossier="${id}"]`);
+    if (!state.dossierId) document.querySelector(`[data-toggle-flight="${id}"]`)?.focus({ preventScroll: true });
     renderFlight();
-    updateFlightDock(true);
+    updateFlightDock(!state.dossierId);
     if (global.AquaAudio && global.AquaAudio.enabled) {
       global.AquaAudio.playDroplet(0.45);
     }
@@ -507,7 +528,8 @@
           : state.lang === 'en'
             ? `${item.nameEn} (${item.tds} mg/L)`
             : `${item.nameEn} · ${item.nameZh.split(' ')[0]}`;
-        return `<option value="${item.id}" ${w && w.id === item.id ? 'selected' : ''}>${label}</option>`;
+        const disabled = w?.id !== item.id && state.flightIds.includes(item.id);
+        return `<option value="${item.id}" ${disabled ? 'disabled' : ''} ${w && w.id === item.id ? 'selected' : ''}>${label}</option>`;
       }).join('');
 
       return `
@@ -515,6 +537,7 @@
           <div class="flight-slot-head">
             <span class="slot-dot" style="background:${slotColors[slotIdx]}"></span>
             <select data-flight-slot="${slotIdx}" aria-label="Tasting flight slot ${slotIdx + 1}">
+              ${w ? '' : `<option disabled selected value="">${pickText('选择一款水', 'Choose a water')}</option>`}
               ${optionsHtml}
             </select>
           </div>
@@ -523,7 +546,7 @@
               <div style="flex-shrink:0;">${global.AquaBottles.renderBottleSVG(w, { height: 74, context: 'slot' })}</div>
               <div style="min-width:0;">
                 <div style="font-size:0.78rem;color:var(--ink-muted);">${bi(w.countryZh, w.countryEn)} · EST. ${w.heritageYear}</div>
-                <div style="font-family:var(--font-mono);font-size:0.76rem;color:var(--ink-primary);margin-top:2px;">TDS ${w.tds.toLocaleString()} · pH ${w.ph.toFixed(1)}</div>
+                <div style="font-family:var(--font-mono);font-size:0.76rem;color:var(--ink-primary);margin-top:2px;">TDS ${w.tds.toLocaleString()} · pH ${formatPH(w)}</div>
                 <div style="font-size:0.72rem;color:var(--accent-fjord);margin-top:2px;">${pickText(CARBONATION_LABELS[w.carbonationKey].zh, CARBONATION_LABELS[w.carbonationKey].en)}</div>
               </div>
             </div>
@@ -575,12 +598,12 @@
     // Comparison Chemistry Table (consistent max-value analytical peak highlight)
     const rows = [
       { label: `${bi('矿化度', 'TDS')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(mg/L)</span>`, get: (w) => w.tds, fmt: (w) => w.tds.toLocaleString(), peak: 'max' },
-      { label: bi('酸碱度', 'pH Level'), get: (w) => w.ph, fmt: (w) => w.ph.toFixed(1), peak: 'max' },
+      { label: bi('酸碱度', 'pH Level'), get: (w) => w.ph, fmt: (w) => formatPH(w), peak: 'max' },
       { label: `${bi('钙', 'Calcium')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(Ca²⁺)</span>`, get: (w) => w.minerals.ca, fmt: (w) => formatIon(w.minerals.ca), peak: 'max' },
       { label: `${bi('镁', 'Magnesium')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(Mg²⁺)</span>`, get: (w) => w.minerals.mg, fmt: (w) => formatIon(w.minerals.mg), peak: 'max' },
       { label: `${bi('钠', 'Sodium')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(Na⁺)</span>`, get: (w) => w.minerals.na, fmt: (w) => formatIon(w.minerals.na), peak: 'max' },
       { label: `${bi('碳酸氢盐', 'Bicarbonate')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(HCO₃⁻)</span>`, get: (w) => w.minerals.hco3, fmt: (w) => formatIon(w.minerals.hco3), peak: 'max' },
-      { label: `${bi('偏硅酸', 'Silica')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(SiO₂)</span>`, get: (w) => w.minerals.sio2, fmt: (w) => formatIon(w.minerals.sio2), peak: 'max' },
+      { label: `${bi('二氧化硅', 'Silica')} <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">(SiO₂)</span>`, get: (w) => w.minerals.sio2, fmt: (w) => formatIon(w.minerals.sio2), peak: 'max' },
       { label: bi('气泡形态', 'Carbonation'), get: () => null, fmt: (w) => pickText(CARBONATION_LABELS[w.carbonationKey].zh, CARBONATION_LABELS[w.carbonationKey].en) },
       { label: bi('推荐侍水温度', 'Serving Temp'), get: () => null, fmt: (w) => w.servingTemp },
       { label: bi('水源地质', 'Aquifer'), get: () => null, fmt: (w) => pickText(GEOLOGY_LABELS[w.geologyKey].zh, GEOLOGY_LABELS[w.geologyKey].en) },
@@ -674,7 +697,7 @@
             <div style="font-family:var(--font-display-en);font-size:1.15rem;font-weight:600;margin-top:0.35rem;">${w.nameEn}</div>
             <div style="font-size:0.78rem;color:var(--ink-secondary);margin-bottom:0.35rem;">${state.lang === 'en' ? w.countryEn : w.nameZh.split(' ')[0]}</div>
             <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent-fjord);">
-              TDS ${w.tds.toLocaleString()} · pH ${w.ph.toFixed(1)}
+              TDS ${w.tds.toLocaleString()} · pH ${formatPH(w)}
             </div>
           </div>
         `).join('')}
@@ -722,6 +745,12 @@
   /* ------------------------------------------------------------------------
      8. Sommelier Dossier Modal (Full Accessible Lab Sheet)
      ------------------------------------------------------------------------ */
+  function isolateDossier(open) {
+    for (const el of document.querySelectorAll('body > :is(main, header, footer, .flight-dock, .skip-link)')) {
+      el.inert = open;
+    }
+  }
+
   function openDossier(id, triggerEl) {
     const backdrop = document.getElementById('dossier-backdrop');
     if (!backdrop) return;
@@ -730,6 +759,9 @@
     state.lastFocusedEl = triggerEl || document.activeElement;
 
     renderDossierContent(w);
+    document.getElementById('dossier-body').scrollTop = 0;
+    document.getElementById('flight-dock').classList.remove('is-visible');
+    isolateDossier(true);
     backdrop.classList.add('is-open');
     backdrop.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -745,16 +777,19 @@
   function closeDossier() {
     const backdrop = document.getElementById('dossier-backdrop');
     if (!backdrop) return;
+    isolateDossier(false);
     backdrop.classList.remove('is-open');
     backdrop.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     state.dossierId = null;
-    if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
-      state.lastFocusedEl.focus();
-    }
+    state.lastFocusedEl?.focus({ preventScroll: true });
+    state.lastFocusedEl = null;
   }
 
   function renderDossierContent(w) {
+    const still = w.carbonationKey === 'still';
+    const glasswareEn = w.glasswareEn || (still ? 'Stemmed tasting glass' : 'Narrow tulip glass');
+    const glasswareZh = w.glasswareZh || (still ? '高脚品鉴杯' : '收口郁金香杯');
     const titleEl = document.getElementById('dossier-title');
     const bodyEl = document.getElementById('dossier-body');
     if (!titleEl || !bodyEl) return;
@@ -773,7 +808,7 @@
       { sym: 'Mg²⁺', nameZh: '镁离子', nameEn: 'Magnesium', val: w.minerals.mg, max: 1350 },
       { sym: 'Na⁺', nameZh: '钠离子', nameEn: 'Sodium', val: w.minerals.na, max: 1650 },
       { sym: 'HCO₃⁻', nameZh: '碳酸氢盐', nameEn: 'Bicarbonate', val: w.minerals.hco3, max: 7800 },
-      { sym: 'SiO₂', nameZh: '偏硅酸 / 硅', nameEn: 'Silica', val: w.minerals.sio2, max: 100 },
+      { sym: 'SiO₂', nameZh: '二氧化硅', nameEn: 'Silica', val: w.minerals.sio2, max: 100 },
     ];
 
     const chemBarsHtml = ions.map((ion) => {
@@ -799,11 +834,14 @@
     bodyEl.innerHTML = `
       <div class="dossier-portrait" style="--modal-aura: rgba(${w.tintRGB.join(',')}, 0.22)">
         <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.1em;color:var(--ink-muted);margin-bottom:0.4rem;">
-          ${w.coords} · EST. ${w.heritageYear}
+          ${w.coords || pickText(w.countryZh, w.countryEn)} · EST. ${w.heritageYear}
         </div>
         ${global.AquaBottles.renderBottleSVG(w, { height: 224, context: 'modal' })}
         <div style="margin-top:0.85rem;font-size:0.78rem;color:var(--ink-secondary);line-height:1.55;">
-          ${state.lang === 'en' ? w.bottleCreditEn : state.lang === 'zh' ? w.bottleCreditZh : `${w.bottleCreditZh}<br><span style="color:var(--ink-muted);font-size:0.72rem;">${w.bottleCreditEn}</span>`}
+          ${w.sourceUrl
+            ? `<a class="source-link" target="_blank" rel="noopener noreferrer" href="${w.sourceUrl}">${pickText('水质与瓶图', 'Profile & photo')} · Fine Waters ↗</a>`
+            : bi(w.bottleCreditZh, w.bottleCreditEn)}
+          ${w.reference ? `<br><a class="source-link" target="_blank" rel="noopener noreferrer" href="${w.reference.url}">${w.reference.label} ↗</a>` : ''}
         </div>
         <div class="dossier-serve-grid">
           <div class="spec-chip">
@@ -812,7 +850,7 @@
           </div>
           <div class="spec-chip">
             <div class="spec-chip-label">${state.lang === 'en' ? 'pH' : '酸碱度 · pH'}</div>
-            <div class="spec-chip-val">${w.ph.toFixed(1)}</div>
+            <div class="spec-chip-val">${formatPH(w)}</div>
           </div>
           <div class="spec-chip">
             <div class="spec-chip-label">${state.lang === 'en' ? 'Serve Temp' : state.lang === 'zh' ? '侍水温度' : '侍水 · Temp'}</div>
@@ -824,9 +862,9 @@
           </div>
         </div>
         <div style="width:100%;margin-top:0.85rem;font-size:0.76rem;line-height:1.55;color:var(--ink-muted);text-align:left;">
-          <div><strong style="color:var(--ink-secondary);">${state.lang === 'en' ? 'Stemware:' : '杯具：'}</strong> ${state.lang === 'en' ? w.glasswareEn : w.glasswareZh}</div>
-          ${state.lang === 'dual' ? `<div style="font-size:0.71rem;color:var(--ink-whisper);margin-left:2.4rem;">${w.glasswareEn}</div>` : ''}
-          <div style="margin-top:5px;"><strong style="color:var(--ink-secondary);">${state.lang === 'en' ? 'Tier:' : '定位：'}</strong> ${priceLabel(w.priceTier)}</div>
+          <div><strong style="color:var(--ink-secondary);">${state.lang === 'en' ? 'Stemware:' : '杯具：'}</strong> ${state.lang === 'en' ? glasswareEn : glasswareZh}</div>
+          ${state.lang === 'dual' ? `<div style="font-size:0.71rem;color:var(--ink-whisper);margin-left:2.4rem;">${glasswareEn}</div>` : ''}
+          <div style="margin-top:5px;">${w.priceTier ? priceLabel(w.priceTier) : bi(CARBONATION_LABELS[w.carbonationKey].zh, CARBONATION_LABELS[w.carbonationKey].en)}</div>
         </div>
         <button type="button" class="card-btn card-btn-compare ${inFlight ? 'is-added' : ''}" id="dossier-flight-btn" style="width:100%;margin-top:1rem;white-space:nowrap;">
           ${inFlight ? `✓ ${bi('已在对比台', 'In Flight')}` : `+ ${bi('加入对比台', 'Add to Flight')}`}
@@ -836,7 +874,7 @@
       <div>
         <div class="dossier-section-label">${bi('风土与地质溯源', 'TERROIR & HYDROLOGICAL PROVENANCE')}</div>
         <div style="font-size:0.82rem;color:var(--accent-fjord-deep);font-weight:600;margin-bottom:0.45rem;">
-          ${bi(`${w.countryZh} · ${w.regionZh} · ${w.aquiferAgeZh}`, `${w.regionEn}, ${w.countryEn} · ${w.aquiferAgeEn}`)}
+          ${bi(`${w.countryZh} · ${w.regionZh} · ${w.aquiferAgeZh || GEOLOGY_LABELS[w.geologyKey].zh}`, `${w.regionEn}, ${w.countryEn} · ${w.aquiferAgeEn || GEOLOGY_LABELS[w.geologyKey].en}`)}
         </div>
         <p style="margin:0 0 0.55rem;font-size:0.9rem;line-height:1.8;color:var(--ink-primary);">
           ${state.lang === 'en' ? w.storyEn : w.storyZh}
@@ -862,7 +900,7 @@
               ${pairings.map((p) => `<li>${p}</li>`).join('')}
             </ul>
             <p style="margin:0.85rem 0 0;font-size:0.72rem;line-height:1.6;color:var(--ink-whisper);">
-              ${state.lang === 'en' ? w.sourceNoteEn : w.sourceNoteZh}
+              ${w.sourceNoteEn ? bi(w.sourceNoteZh, w.sourceNoteEn) : bi('不同产品版本的数值可能有差异。', 'Values can vary by edition.')}
             </p>
           </div>
         </div>
@@ -874,6 +912,7 @@
       flightBtn.addEventListener('click', () => {
         toggleFlightWater(w.id);
         renderDossierContent(w);
+        document.getElementById('dossier-flight-btn').focus({ preventScroll: true });
       });
     }
   }
@@ -886,10 +925,19 @@
     const fill = document.getElementById('depth-fill');
     const readout = document.getElementById('depth-readout');
 
+    const nav = [...document.querySelectorAll('.nav-links a')];
+    const dock = document.getElementById('flight-dock');
+    const collection = document.getElementById('collection');
     const update = () => {
       const scrollY = window.scrollY || window.pageYOffset;
       if (header) header.classList.toggle('is-scrolled', scrollY > 36);
 
+      const active = nav.filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= 145).pop();
+      for (const item of nav) item.classList.toggle('is-active', item === active);
+      if (dock.classList.contains('is-visible')) {
+        const bounds = collection.getBoundingClientRect();
+        if (bounds.top > 150 || bounds.bottom < 140) dock.classList.remove('is-visible');
+      }
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const pct = Math.max(0, Math.min(1, scrollY / maxScroll));
       if (fill) fill.style.height = `${(8 + pct * 92).toFixed(1)}%`;
@@ -908,16 +956,11 @@
      10. Bootstrap & Event Wiring
      ------------------------------------------------------------------------ */
   function init() {
-    // Initialize optical water canvas
-    if (global.AquaWaterEngine) {
-      global.AquaWaterEngine.init('water-canvas');
-      const firstW = getWater(state.heroWaterId);
-      global.AquaWaterEngine.setWaterMood({
-        tintRGB: firstW.tintRGB,
-        effervescence: firstW.effervescence,
-        bubbleScale: firstW.bubbleScale,
-      });
-    }
+    const glacier = document.querySelector('.glacier');
+    document.getElementById('water-grid').style.setProperty('--pool-image', 'url(' + glacier.src + ')');
+    initTotals();
+    initSpotlight();
+    global.AquaWaterEngine?.init('water-canvas');
 
     // Language switchers
     document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -935,26 +978,54 @@
       });
     }
 
-    // Filter pill groups
-    document.querySelectorAll('[data-filter-type]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const type = btn.dataset.filterType;
-        const val = btn.dataset.filterVal;
-        state.filters[type] = val;
-        document.querySelectorAll(`[data-filter-type="${type}"]`).forEach((b) => {
-          b.classList.toggle('is-active', b === btn);
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        renderCollection();
+    const menu = document.getElementById('menu-toggle');
+    const links = document.getElementById('nav-links');
+    const setOpen = open => {
+      menu.setAttribute('aria-expanded', String(open));
+      links.classList.toggle('is-open', open);
+    };
+    menu.addEventListener('click', () => setOpen(menu.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', e => {
+      if (!menu.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        menu.focus();
+      }
+    });
+
+    document.getElementById('fizz-filter').addEventListener('click', e => {
+      const button = e.target.closest('[data-carbonation]');
+      if (!button) return;
+      state.filters.carbonation = button.dataset.carbonation;
+      document.querySelectorAll('[data-carbonation]').forEach(b => {
+        b.classList.toggle('is-active', b === button);
+        b.setAttribute('aria-pressed', String(b === button));
+      });
+      renderCollection(true);
+    });
+    document.querySelectorAll('[data-facet]').forEach(el => {
+      el.addEventListener('change', () => {
+        state.filters[el.dataset.facet] = el.value;
+        renderCollection(true);
       });
     });
+    document.getElementById('clear-filters').addEventListener('click', resetFilters);
+    document.getElementById('show-more').addEventListener('click', () => {
+      const previousCount = state.limit;
+      state.limit += PAGE_SIZE;
+      renderCollection();
+      document.querySelectorAll('#water-grid .card-atelier')[previousCount]?.focus({ preventScroll: true });
+    });
+
 
     // Search input
     const searchInput = document.getElementById('water-search');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
         state.filters.query = e.target.value;
-        renderCollection();
+        renderCollection(true);
       });
     }
 
@@ -963,7 +1034,7 @@
     if (sortSel) {
       sortSel.addEventListener('change', (e) => {
         state.filters.sort = e.target.value;
-        renderCollection();
+        renderCollection(true);
       });
     }
 

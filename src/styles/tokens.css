@@ -1,3 +1,23 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('@asset(fonts/cormorant.woff2)') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('@asset(fonts/cormorant-italic.woff2)') format('woff2');
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Serif SC';
+  src: url('@asset(fonts/noto-serif-sc.woff2)') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 /* ==========================================================================
    AQUA ARCHIVE · 水鉴 — Design System Tokens
    Sunlit Nordic-Tuscan Hydrological Atelier Palette
@@ -14,17 +34,17 @@
   --surface-abyss: #081c26;
   --surface-abyss-elevated: #0e2937;
 
-  /* Ink Hierarchy (WCAG AA/AAA verified) */
-  --ink-primary: #0b1f2a;
-  --ink-secondary: #314b5a;
-  --ink-muted: #587281;
-  --ink-whisper: #7b93a0;
+  /* Ink Hierarchy */
+  --ink-primary: #092f50;
+  --ink-secondary: #264969;
+  --ink-muted: #48677f;
+  --ink-whisper: #526d81;
   --ink-on-dark: #edf5f8;
   --ink-on-dark-muted: #9eb9c7;
 
   /* Hydrological Accents */
-  --accent-fjord: #0c6984;
-  --accent-fjord-deep: #074f65;
+  --accent-fjord: #0e6098;
+  --accent-fjord-deep: #064574;
   --accent-caustic: #2ea2b8;
   --accent-aqua-soft: rgba(46, 162, 184, 0.14);
   --accent-limestone: #9c7e4c;
@@ -59,7 +79,7 @@
   /* Typography */
   --font-display-en: "Cormorant Garamond", "Didot", "Bodoni MT", "Times New Roman", Georgia, serif;
   --font-display-zh: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: -apple-system, "PingFang SC", "Hiragino Sans GB", BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
 
   /* Spacing Scale (0.25rem increments) */
@@ -79,7 +99,7 @@
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 14px;
-  --radius-lg: 22px;
+  --radius-lg: 17px;
   --radius-pill: 999px;
 
   /* Motion */
@@ -90,5 +110,5 @@
   --dur-slow: 640ms;
 
   /* Container */
-  --container-max: 1280px;
+  --container-max: 1480px;
 }

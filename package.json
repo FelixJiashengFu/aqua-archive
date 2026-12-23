@@ -1,0 +1,11 @@
+{
+  "name": "aqua-archive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "水鉴 · AQUA ARCHIVE — Bilingual Curated Luxury Mineral Water Atlas",
+  "scripts": {
+    "build": "node scripts/build-singlefile.mjs",
+    "serve": "python3 -m http.server 4173 --directory dist"
+  }
+}

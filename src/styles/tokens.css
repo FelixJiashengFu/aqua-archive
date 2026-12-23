@@ -1,0 +1,94 @@
+/* ==========================================================================
+   AQUA ARCHIVE · 水鉴 — Design System Tokens
+   Sunlit Nordic-Tuscan Hydrological Atelier Palette
+   ========================================================================== */
+
+:root {
+  /* Mineral & Water Surface Strata */
+  --surface-glacial: #f7fbfd;
+  --surface-mist: #eef5f8;
+  --surface-stratum: #e4eff4;
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --surface-glass-strong: rgba(255, 255, 255, 0.88);
+  --surface-glass-subtle: rgba(255, 255, 255, 0.46);
+  --surface-abyss: #081c26;
+  --surface-abyss-elevated: #0e2937;
+
+  /* Ink Hierarchy (WCAG AA/AAA verified) */
+  --ink-primary: #0b1f2a;
+  --ink-secondary: #314b5a;
+  --ink-muted: #587281;
+  --ink-whisper: #7b93a0;
+  --ink-on-dark: #edf5f8;
+  --ink-on-dark-muted: #9eb9c7;
+
+  /* Hydrological Accents */
+  --accent-fjord: #0c6984;
+  --accent-fjord-deep: #074f65;
+  --accent-caustic: #2ea2b8;
+  --accent-aqua-soft: rgba(46, 162, 184, 0.14);
+  --accent-limestone: #9c7e4c;
+  --accent-limestone-soft: rgba(156, 126, 76, 0.12);
+
+  /* Minerality Tier Semantic Tokens */
+  --tier-super-low: #3a9db5;
+  --tier-low: #1f7f99;
+  --tier-medium: #2c6d7a;
+  --tier-high: #1d5a6d;
+  --tier-very-high: #8b6d3f;
+
+  /* Hairlines & Refractive Optics */
+  --border-hairline: rgba(11, 31, 42, 0.09);
+  --border-strong: rgba(11, 31, 42, 0.16);
+  --border-specular: rgba(255, 255, 255, 0.92);
+  --border-dark-hairline: rgba(237, 245, 248, 0.14);
+
+  /* Subtle Optical Elevation (restrained, liquid clarity) */
+  --shadow-glass:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 30px -14px rgba(10, 42, 58, 0.12),
+    0 2px 8px -2px rgba(10, 42, 58, 0.05);
+  --shadow-glass-hover:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 20px 44px -16px rgba(10, 52, 72, 0.18),
+    0 4px 12px -2px rgba(10, 52, 72, 0.08);
+  --shadow-modal:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 32px 80px -18px rgba(6, 26, 38, 0.32);
+
+  /* Typography */
+  --font-display-en: "Cormorant Garamond", "Didot", "Bodoni MT", "Times New Roman", Georgia, serif;
+  --font-display-zh: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
+
+  /* Spacing Scale (0.25rem increments) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-water: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 360ms;
+  --dur-slow: 640ms;
+
+  /* Container */
+  --container-max: 1280px;
+}
